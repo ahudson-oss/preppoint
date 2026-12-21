@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Volume Lab: Cylinders, Cones &amp; Spheres (8.G.C.9)</title>
+<style>
+  :root {
+    --bg:#f8fafc; --card:#fff; --ink:#0f172a; --muted:#475569; --line:#cbd5e1; --soft:#e2e8f0;
+    --blue:#2563eb; --cyl:#1d4ed8; --cone:#c2410c; --sph:#7e22ce; --accent:var(--cyl);
+  }
+  * { box-sizing:border-box; margin:0; padding:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; -webkit-tap-highlight-color:transparent; }
+  [hidden] { display:none !important; }
+  body { background:var(--bg); color:var(--ink); padding:12px 16px 16px; }
+  .app { max-width:1320px; margin:0 auto; display:flex; flex-direction:column; gap:12px; }
+  header { display:flex; align-items:center; gap:8px 20px; flex-wrap:wrap; }
+  .back { font-size:.875rem; font-weight:600; color:var(--blue); text-decoration:none; padding:10px 0; }
+  h1 { font-size:1.3rem; margin-right:auto; }
+
+  .seg { display:flex; gap:4px; background:var(--soft); padding:4px; border-radius:10px; }
+  .seg button { flex:1; min-height:44px; padding:6px 14px; border:0; border-radius:7px; background:transparent; color:#334155; font-size:.95rem; font-weight:600; cursor:pointer; white-space:nowrap; }
+  .seg button[aria-pressed=true] { background:#fff; color:var(--ink); box-shadow:0 1px 3px rgba(15,23,42,.18); }
+  .seg button:disabled { color:#94a3b8; cursor:default; }
+  #tabs button { min-width:96px; font-size:1rem; }
+
+  .work { display:grid; gap:12px; grid-template-columns:minmax(0,1fr); }
+  .stage { position:relative; height:52vh; min-height:340px; background:linear-gradient(#fff,#eef4fb); border:1px solid var(--line); border-radius:12px; overflow:hidden; touch-action:none; cursor:grab; }
+  .stage canvas, .stage svg { position:absolute; inset:0; width:100%; height:100%; }
+  .stage svg { pointer-events:none; }
+  .stage .grip { pointer-events:all; cursor:grab; }
+  .hint { position:absolute; left:12px; bottom:9px; font-size:.8rem; color:var(--muted); pointer-events:none; }
+  .panel { display:flex; flex-direction:column; gap:12px; }
+  @media (min-width:860px) {
+    .work { grid-template-columns:minmax(0,1.35fr) minmax(360px,1fr); align-items:stretch; }
+    .stage { height:max(460px, calc(100vh - 92px)); min-height:0; position:sticky; top:12px; align-self:start; }
+  }
+
+  .box { background:var(--card); border:1px solid var(--soft); border-radius:12px; padding:14px 16px; display:flex; flex-direction:column; gap:10px; }
+  .ask { font-size:1.12rem; font-weight:650; line-height:1.35; text-wrap:balance; }
+  .small { font-size:.92rem; color:var(--muted); line-height:1.45; }
+  .row2 { display:grid; grid-template-columns:1fr 1fr; gap:4px 18px; }
+  .slide label { display:flex; justify-content:space-between; font-size:1rem; font-weight:600; }
+  .slide output { font-variant-numeric:tabular-nums; font-weight:700; }
+  input[type=range] { -webkit-appearance:none; appearance:none; width:100%; height:44px; background:transparent; cursor:pointer; display:block; }
+  input[type=range]::-webkit-slider-runnable-track { height:6px; background:var(--line); border-radius:3px; }
+  input[type=range]::-moz-range-track { height:6px; background:var(--line); border-radius:3px; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:28px; height:28px; margin-top:-11px; border-radius:50%; background:var(--accent); border:3px solid #fff; box-shadow:0 1px 4px rgba(15,23,42,.4); }
+  input[type=range]::-moz-range-thumb { width:24px; height:24px; border-radius:50%; background:var(--accent); border:3px solid #fff; box-shadow:0 1px 4px rgba(15,23,42,.4); }
+  input:disabled { opacity:.45; cursor:default; }
+
+  .btn { min-height:48px; padding:8px 18px; border-radius:9px; border:1.5px solid var(--line); background:#fff; color:var(--ink); font-size:1rem; font-weight:650; cursor:pointer; }
+  .btn.go { background:var(--blue); border-color:var(--blue); color:#fff; flex:1; }
+  .btn.go:disabled { background:#e2e8f0; border-color:#e2e8f0; color:#64748b; cursor:default; }
+  .btns { display:flex; gap:8px; flex-wrap:wrap; }
+  .guess { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+  .guess .btn { padding:6px 4px; }
+  .guess .btn[aria-pressed=true] { border-color:var(--blue); background:#eff6ff; color:#1d4ed8; box-shadow:inset 0 0 0 1px var(--blue); }
+  button:focus-visible, a:focus-visible, input:focus-visible { outline:3px solid #93c5fd; outline-offset:2px; }
+  .check { display:flex; align-items:center; gap:10px; min-height:44px; font-weight:600; cursor:pointer; }
+  .check input { width:22px; height:22px; accent-color:var(--blue); }
+
+  .math { font-size:1.45rem; font-weight:600; line-height:1.75; font-variant-numeric:tabular-nums; }
+  .math div { white-space:nowrap; }
+  .math .big { color:var(--accent); font-weight:750; }
+  sup { font-size:.65em; line-height:0; }
+  .fr { display:inline-flex; flex-direction:column; vertical-align:middle; text-align:center; font-size:.68em; line-height:1.15; margin:0 .15em; }
+  .fr span:first-child { border-bottom:1.5px solid; padding:0 .2em; }
+  .ratio { font-size:1.35rem; font-weight:750; color:var(--accent); }
+  #graph { width:100%; display:block; }
+  #graph text { font-size:13px; fill:#334155; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <a class="back" href="index.html">&larr; All tools</a>
+    <h1>Volume Lab</h1>
+    <div class="seg" id="tabs" role="group" aria-label="Activity">
+      <button data-v="build">Build</button><button data-v="pour">Pour</button><button data-v="scale">Scale</button>
+    </div>
+  </header>
+
+  <div class="work">
+    <div class="stage" id="stage">
+      <canvas id="gl" role="img" aria-label="3D view of the shapes"></canvas>
+      <svg id="over" aria-hidden="true"></svg>
+      <div class="hint" id="hint"></div>
+    </div>
+
+    <!-- BUILD -->
+    <div class="panel" data-panel="build">
+      <div class="seg" id="bShape" role="group" aria-label="Shape"><button data-v="cylinder">Cylinder</button><button data-v="cone">Cone</button><button data-v="sphere">Sphere</button></div>
+      <div class="box">
+        <div class="slide"><label for="bR">Radius <output id="bRo"></output></label><input id="bR" type="range" min="1" max="6" step="0.5"></div>
+        <div class="slide" id="bHwrap"><label for="bH">Height <output id="bHo"></output></label><input id="bH" type="range" min="1" max="12" step="0.5"></div>
+      </div>
+      <div class="box">
+        <div class="math" id="bMath" aria-live="polite"></div>
+        <label class="check"><input type="checkbox" id="bHide"> Hide the volume</label>
+      </div>
+      <div class="box"><div class="small">Try this</div><div class="ask" id="bAsk"></div></div>
+    </div>
+
+    <!-- POUR -->
+    <div class="panel" data-panel="pour" hidden>
+      <div class="seg" id="pKind" role="group" aria-label="What to pour"><button data-v="cone">Pour cones</button><button data-v="sphere">Pour a sphere</button></div>
+      <div class="box">
+        <div class="ask" id="pAsk"></div>
+        <div class="guess" id="pGuess" role="group" aria-label="Your prediction"></div>
+        <div class="btns"><button class="btn go" id="pGo">Pour</button><button class="btn" id="pReset">Start over</button></div>
+        <div class="ask" id="pSay" aria-live="polite"></div>
+        <button class="btn" id="pWhy" hidden>Show the connection</button>
+        <div class="math" id="pMath" hidden style="font-size:1.2rem"></div>
+      </div>
+      <div class="box">
+        <div class="small" id="pSame"></div>
+        <div class="slide"><label for="pR">Radius <output id="pRo"></output></label><input id="pR" type="range" min="1" max="5" step="0.5"></div>
+        <div class="slide"><label for="pH">Height <output id="pHo"></output></label><input id="pH" type="range" min="1" max="10" step="0.5"></div>
+        <label class="check"><input type="checkbox" id="pMarks"> Mark thirds on the cylinder</label>
+      </div>
+    </div>
+
+    <!-- SCALE -->
+    <div class="panel" data-panel="scale" hidden>
+      <div class="seg" id="sShape" role="group" aria-label="Shape"><button data-v="cylinder">Cylinder</button><button data-v="cone">Cone</button><button data-v="sphere">Sphere</button></div>
+      <div class="box">
+        <div class="seg" id="sVar" role="group" aria-label="What changes"><button data-v="h">Change height</button><button data-v="r">Change radius</button></div>
+        <div class="row2">
+          <div class="slide"><label for="sR">Start radius <output id="sRo"></output></label><input id="sR" type="range" min="1" max="3" step="0.5"></div>
+          <div class="slide"><label for="sH">Start height <output id="sHo"></output></label><input id="sH" type="range" min="1" max="4" step="0.5"></div>
+        </div>
+        <div class="slide"><label for="sK"><span id="sKl"></span> <output id="sKo"></output></label><input id="sK" type="range" min="0.5" max="3" step="0.5"></div>
+      </div>
+      <div class="box">
+        <div class="ask" id="sAsk"></div>
+        <button class="btn go" id="sShow">Show volume and graph</button>
+        <div id="sOut" hidden>
+          <div class="ratio" id="sRatio" aria-live="polite"></div>
+          <div class="small" id="sVals"></div>
+          <svg id="graph" viewBox="0 0 440 236" role="img" aria-label="Graph of volume"></svg>
+          <button class="btn" id="sWhy" style="width:100%">Why?</button>
+          <div class="small" id="sWhyT" hidden style="font-size:1.02rem;color:var(--ink)"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   1. SETTINGS - safe to edit: starting sizes, wording, colors
+   ============================================================ */
+const START = {
+  build: { shape:'cylinder', r:3, h:6 },
+  pour:  { kind:'cone', r:3, h:6 },
+  scale: { shape:'cylinder', vary:'h', r:2, h:3, k:2 }
+};
+const TRY_THIS = {
+  cylinder: 'Find two different cylinders that have the same volume.',
+  cone:     'Build a cone with a volume of 12\u03C0. Can you find another one?',
+  sphere:   'Which sphere is the first to pass 500 cubic units?'
+};
+const COLOR = { cylinder:[.15,.39,.92], cone:[.95,.42,.08], sphere:[.55,.27,.93] };
+const INK   = { cylinder:'#1d4ed8', cone:'#c2410c', sphere:'#7e22ce' };
+const POUR_SECONDS = 2.6;
+
+/* ============================================================
+   2. THE MATH
+   ============================================================ */
+// Volume divided by pi, so exact answers stay exact
+const coef = (shape,r,h) => shape==='cylinder' ? r*r*h : shape==='cone' ? r*r*h/3 : 4*r*r*r/3;
+const near = (a,b) => Math.abs(a-b) < 1e-9;
+const isWhole = x => near(x, Math.round(x));
+const trim = (x,d) => String(+x.toFixed(d));
+const num = x => trim(x,1);
+const frac = (a,b) => `<span class="fr"><span>${a}</span><span>${b}</span></span>`;
+// 54 -> "54pi", 32/3 -> fraction, 15.625 -> decimal; exact=false means it was rounded
+function piText(c) {
+  if (isWhole(c)) return { t:`${Math.round(c)}\u03C0`, exact:true };
+  if (isWhole(c*3)) return { t:`${frac(Math.round(c*3),3)}\u03C0`, exact:true };
+  if (isWhole(c*1000)) return { t:`${trim(c,3)}\u03C0`, exact:true };
+  return { t:`${trim(c,2)}\u03C0`, exact:false };
+}
+const approx = c => (c*Math.PI).toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1});
+// How high the liquid sits in a cup that is f full (0 to 1), as a fraction of the cup's height
+const coneLevel = f => Math.cbrt(f);
+function sphereLevel(f) { let a=0,b=1; for (let i=0;i<40;i++){ const t=(a+b)/2; (3*t*t-2*t*t*t<f)?a=t:b=t; } return (a+b)/2; }
+
+/* ============================================================
+   3. STATE
+   ============================================================ */
+const $ = id => document.getElementById(id);
+const S = { mode:'build',
+  build:{...START.build, hide:false},
+  pour:{...START.pour, guess:null, done:[], anim:null, why:false, marks:false},
+  scale:{...START.scale, show:false, why:false} };
+const pourH = () => S.pour.kind==='sphere' ? 2*S.pour.r : S.pour.h;
+const full  = () => S.pour.done.reduce((a,k)=>a+(k==='sphere'?2/3:1/3),0) > .999;
+const nextCup = () => full() ? null : (S.pour.kind==='sphere' && !S.pour.done.length ? 'sphere' : 'cone');
+
+/* ============================================================
+   4. PANELS
+   ============================================================ */
+function press(id,v){ $(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.v===v)); }
+function onSeg(id,fn){ $(id).addEventListener('click',e=>{ const b=e.target.closest('button'); if(b&&!b.disabled){ fn(b.dataset.v); refresh(); } }); }
+function onSlide(id,fn){ $(id).addEventListener('input',e=>{ fn(+e.target.value); refresh(); }); }
+
+function refresh() {
+  press('tabs',S.mode);
+  document.querySelectorAll('[data-panel]').forEach(p=>p.hidden = p.dataset.panel!==S.mode);
+  ({build:panelBuild,pour:panelPour,scale:panelScale})[S.mode]();
+  wake();
+}
+const accent = s => document.documentElement.style.setProperty('--accent', INK[s]);
+
+function panelBuild() {
+  const b=S.build, c=coef(b.shape,b.r,b.h), p=piText(c), r=num(b.r), h=num(b.h);
+  accent(b.shape); press('bShape',b.shape);
+  $('bR').value=b.r; $('bRo').textContent=r; $('bH').value=b.h; $('bHo').textContent=h;
+  $('bHwrap').hidden = b.shape==='sphere';
+  const rule = { cylinder:`V = \u03C0r<sup>2</sup>h`, cone:`V = ${frac(1,3)}\u03C0r<sup>2</sup>h`, sphere:`V = ${frac(4,3)}\u03C0r<sup>3</sup>` }[b.shape];
+  const plug = { cylinder:`V = \u03C0 \u00B7 ${r}<sup>2</sup> \u00B7 ${h}`, cone:`V = ${frac(1,3)}\u03C0 \u00B7 ${r}<sup>2</sup> \u00B7 ${h}`, sphere:`V = ${frac(4,3)}\u03C0 \u00B7 ${r}<sup>3</sup>` }[b.shape];
+  $('bMath').innerHTML = `<div>${rule}</div><div>${plug}</div>` + (b.hide ? `<div class="big">V = ?</div>`
+    : `<div class="big">V ${p.exact?'=':'\u2248'} ${p.t}</div><div class="small" style="font-size:1.05rem">about ${approx(c)} cubic units</div>`);
+  $('bAsk').textContent = TRY_THIS[b.shape];
+  $('hint').textContent = 'Drag a gold dot to resize. Drag anywhere else to turn. Floor squares are 1 unit.';
+}
+
+function panelPour() {
+  const p=S.pour, sph=p.kind==='sphere', cup=nextCup(), n=p.done.length;
+  accent(sph?'sphere':'cone'); press('pKind',p.kind);
+  $('pR').value=p.r; $('pRo').textContent=num(p.r); $('pH').value=pourH(); $('pHo').textContent=num(pourH());
+  $('pH').disabled=sph; $('pMarks').checked=p.marks;
+  $('pSame').textContent = sph ? 'The cylinder is exactly as wide and as tall as the sphere, so its height is 2 times the radius.'
+                               : 'The cone and the cylinder have the same radius and the same height.';
+  $('pAsk').textContent = sph ? 'How much of the cylinder will one sphere fill?' : 'How many cones will it take to fill the cylinder?';
+  const opts = sph ? ['Half','Two thirds','Three fourths','All of it'] : ['2','2\u00BD','3','4'];
+  $('pGuess').innerHTML = opts.map(o=>`<button class="btn" data-g="${o}" aria-pressed="${p.guess===o}" ${n||p.anim?'disabled':''}>${o}</button>`).join('');
+  const go=$('pGo');
+  go.disabled = !p.guess || !!p.anim || !cup;
+  go.textContent = !p.guess ? 'Predict first' : p.anim ? 'Pouring\u2026' : !cup ? 'Full'
+    : sph ? (n?'Pour one cone on top':'Pour the sphere') : (n?'Pour another cone':'Pour a cone');
+  let say='';
+  if (!p.anim && n) {
+    if (sph) say = n===1 ? `You predicted: ${p.guess.toLowerCase()}. What do you see? How much room is left for a cone?` : 'One sphere and one cone filled it exactly.';
+    else say = cup ? `${n} cone${n>1?'s':''} in. Not full yet.` : `3 cones filled it. You predicted ${p.guess}.`;
+  }
+  $('pSay').textContent=say; $('pSay').hidden=!say;
+  $('pWhy').hidden = !!cup || p.why;
+  $('pMath').hidden = !p.why;
+  $('pMath').innerHTML = sph
+    ? `<div>cylinder = \u03C0r<sup>2</sup> \u00B7 2r = 2\u03C0r<sup>3</sup></div><div>cone = ${frac(1,3)} of that, sphere = the other ${frac(2,3)}</div><div class="big">sphere = ${frac(2,3)} \u00B7 2\u03C0r<sup>3</sup> = ${frac(4,3)}\u03C0r<sup>3</sup></div>`
+    : `<div>3 cones = 1 cylinder = \u03C0r<sup>2</sup>h</div><div class="big">1 cone = ${frac(1,3)}\u03C0r<sup>2</sup>h</div><div class="small" style="white-space:normal">Change the radius or height and pour again. Does it still take 3?</div>`;
+  $('hint').textContent = 'Drag to turn.';
+}
+
+function scaled(){ const s=S.scale; return { r:s.vary==='r'?s.r*s.k:s.r, h:s.vary==='h'?s.h*s.k:s.h }; }
+function panelScale() {
+  const s=S.scale; if (s.shape==='sphere') s.vary='r';
+  const w=s.vary==='h'?'height':'radius', n=scaled();
+  accent(s.shape); press('sShape',s.shape); press('sVar',s.vary);
+  $('sVar').querySelector('[data-v=h]').disabled = s.shape==='sphere';
+  $('sR').value=s.r; $('sRo').textContent=num(s.r); $('sH').value=s.h; $('sHo').textContent=s.shape==='sphere'?'\u2013':num(s.h); $('sH').disabled=s.shape==='sphere';
+  $('sK').value=s.k; $('sKl').textContent=`Multiply the ${w} by`; $('sKo').textContent=num(s.k);
+  $('sAsk').textContent = `The ${w} is ${num(s.k)} times the start. What happens to the volume?`;
+  $('sShow').hidden=s.show; $('sOut').hidden=!s.show;
+  if (s.show) {
+    const a=coef(s.shape,s.r,s.h), b=coef(s.shape,n.r,n.h);
+    $('sRatio').textContent = `The volume is ${trim(b/a,3)} times the start.`;
+    $('sVals').textContent = `Start: about ${approx(a)} cubic units. New: about ${approx(b)}.`;
+    $('sWhy').hidden=s.why; $('sWhyT').hidden=!s.why;
+    const k=num(s.k);
+    $('sWhyT').innerHTML = s.vary==='h' ? `Height is used once in the formula, so multiplying it by ${k} multiplies the volume by ${k}. The graph is a straight line through (0, 0): volume is proportional to height.`
+      : s.shape==='sphere' ? `The radius is cubed, so multiplying it by ${k} multiplies the volume by ${k}<sup>3</sup> = ${trim(s.k**3,3)}. The graph curves, so it is not linear.`
+      : `The radius is squared, so multiplying it by ${k} multiplies the volume by ${k}<sup>2</sup> = ${trim(s.k**2,3)}. The graph curves, so it is not linear.`;
+    drawGraph();
+  }
+  $('hint').textContent = 'Drag to turn. Floor squares are 1 unit.';
+}
+
+function niceStep(max){ const raw=max/4, p=10**Math.floor(Math.log10(raw)); return [1,2,2.5,5,10].map(m=>m*p).find(v=>v>=raw); }
+function drawGraph() {
+  const s=S.scale, base=s[s.vary], X=3*base, V=x=>Math.PI*coef(s.shape, s.vary==='r'?x:s.r, s.vary==='h'?x:s.h);
+  const L=62,R=424,T=14,B=190, step=niceStep(V(X)), top=Math.ceil(V(X)/step-1e-9)*step;
+  const px=x=>L+(R-L)*x/X, py=v=>B-(B-T)*v/top; let g='';
+  for(let v=0;v<=top+1e-6;v+=step) g+=`<path d="M${L} ${py(v)}H${R}" stroke="#e2e8f0"/><text x="${L-8}" y="${py(v)+4}" text-anchor="end">${(+v.toFixed(2)).toLocaleString('en-US')}</text>`;
+  for(let i=0;i<=6;i++) g+=`<path d="M${px(i*base/2)} ${T}V${B}" stroke="#e2e8f0"/>`+(i%2?'':`<text x="${px(i*base/2)}" y="${B+18}" text-anchor="middle">${trim(i*base/2,2)}</text>`);
+  let d=''; for(let i=0;i<=60;i++){ const x=X*i/60; d+=(i?'L':'M')+px(x).toFixed(1)+' '+py(V(x)).toFixed(1); }
+  const dot=(x,f)=>`<path d="M${L} ${py(V(x))}H${px(x)}V${B}" fill="none" stroke="${INK[s.shape]}" stroke-dasharray="4 4" opacity=".55"/><circle cx="${px(x)}" cy="${py(V(x))}" r="7" fill="${f}" stroke="${INK[s.shape]}" stroke-width="3"/>`;
+  g+=`<path d="M${L} ${T}V${B}H${R}" fill="none" stroke="#334155" stroke-width="2"/><path d="${d}" fill="none" stroke="${INK[s.shape]}" stroke-width="3.5"/>`+dot(base,'#fff')+dot(base*s.k,INK[s.shape]);
+  g+=`<text x="${(L+R)/2}" y="${B+38}" text-anchor="middle" font-weight="600">${s.vary==='h'?'Height':'Radius'} (units)</text><text transform="translate(13 ${(T+B)/2}) rotate(-90)" text-anchor="middle" font-weight="600">Volume (cubic units)</text>`;
+  $('graph').innerHTML=g;
+  $('graph').setAttribute('aria-label',`Volume against ${s.vary==='h'?'height, a straight line through zero':'radius, a curve that gets steeper'}`);
+}
+
+/* ---- control wiring ---- */
+function emptyIt(){ Object.assign(S.pour,{done:[],anim:null,why:false}); }
+onSeg('tabs',v=>{ if(S.pour.anim) emptyIt(); S.mode=v; view.yaw=.45; view.snap=true; });
+onSeg('bShape',v=>S.build.shape=v); onSlide('bR',v=>S.build.r=v); onSlide('bH',v=>S.build.h=v);
+$('bHide').addEventListener('change',e=>{ S.build.hide=e.target.checked; refresh(); });
+onSeg('pKind',v=>{ emptyIt(); S.pour.kind=v; S.pour.guess=null; S.pour.marks=false; });
+onSlide('pR',v=>{ emptyIt(); S.pour.r=v; }); onSlide('pH',v=>{ emptyIt(); S.pour.h=v; });
+$('pGuess').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b&&!b.disabled){ S.pour.guess=b.dataset.g; refresh(); $('pGo').focus({preventScroll:true}); } });
+$('pGo').addEventListener('click',()=>{ const cup=nextCup(); if(cup&&!S.pour.anim&&S.pour.guess){ S.pour.anim={cup,t0:performance.now(),f:0}; refresh(); } });
+$('pReset').addEventListener('click',()=>{ emptyIt(); S.pour.guess=null; S.pour.marks=false; refresh(); });
+$('pWhy').addEventListener('click',()=>{ S.pour.why=true; refresh(); });
+$('pMarks').addEventListener('change',e=>{ S.pour.marks=e.target.checked; refresh(); });
+const hideAgain=()=>{ S.scale.show=false; S.scale.why=false; };
+onSeg('sShape',v=>{ S.scale.shape=v; hideAgain(); }); onSeg('sVar',v=>{ S.scale.vary=v; hideAgain(); });
+onSlide('sR',v=>S.scale.r=v); onSlide('sH',v=>S.scale.h=v); onSlide('sK',v=>S.scale.k=v);
+$('sShow').addEventListener('click',()=>{ S.scale.show=true; refresh(); });
+$('sWhy').addEventListener('click',()=>{ S.scale.why=true; refresh(); });
+
+/* ============================================================
+   5. 3D DRAWING (plain WebGL, nothing to download)
+   ============================================================ */
+const canvas=$('gl'), stage=$('stage'), over=$('over');
+const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,premultipliedAlpha:true});
+const view={yaw:.45,pitch:.3,dist:20,ty:3,tx:0,snap:true,vp:null,eye:null,w:1,h:1};
+const FOV=.5, tan=Math.tan(FOV/2);
+let queued=false; function wake(){ if(!queued){ queued=true; requestAnimationFrame(frame); } }
+
+const VS=`#version 300 es
+layout(location=0) in vec3 p; layout(location=1) in vec3 n;
+uniform mat4 vp; uniform vec3 at, size; out vec3 w; out vec3 nn;
+void main(){ w=p*size+at; nn=n/size; gl_Position=vp*vec4(w,1.); }`;
+const FS=`#version 300 es
+precision highp float; in vec3 w; in vec3 nn; out vec4 o;
+uniform vec3 eye, color; uniform int kind; uniform float alpha, level, fade;
+uniform int bands; uniform float tops[4]; uniform vec3 cols[4]; uniform vec4 shade[2];
+void main(){
+  vec3 n=normalize(nn), v=normalize(eye-w), L=normalize(vec3(-.45,.8,.55));
+  if(!gl_FrontFacing) n=-n;
+  float d=.62+.38*max(dot(n,L),0.), edge=pow(1.-abs(dot(n,v)),2.);
+  float hi=pow(max(dot(reflect(-L,n),v),0.),40.);
+  if(kind==0){                                   // floor grid + soft shadow
+    vec2 g=abs(fract(w.xz-.5)-.5)/fwidth(w.xz); float line=1.-min(min(g.x,g.y),1.);
+    float s=0.; for(int i=0;i<2;i++) if(shade[i].z>0.) s=max(s,1.-smoothstep(shade[i].z*.75,shade[i].z*1.3,distance(w.xz,shade[i].xy)));
+    float f=1.-smoothstep(fade*.45,fade,length(w.xz)); float a=max(line*.42,s*.26)*f;
+    o=vec4(vec3(.25,.36,.5)*a,a);
+  } else if(kind==1){                            // liquid, cut flat at "level"
+    if(w.y>level) discard;
+    vec3 c=cols[max(bands-1,0)];
+    if(gl_FrontFacing){ for(int i=bands-1;i>=0;i--) if(w.y<=tops[i]) c=cols[i]; c=c*d+hi*.25; } else c=mix(c,vec3(1.),.32);
+    o=vec4(c,1.);
+  } else if(kind==2){                            // glass
+    float a=alpha*(.1+.75*edge)+hi*.3; o=vec4(color*a+hi*.3,a);
+  } else if(kind==3){                            // tinted solid
+    float a=min(.42+.45*edge,1.); o=vec4((color*d+hi*.3)*a,a);
+  } else o=vec4(color*alpha,alpha);              // rim lines
+}`;
+let prog,U={},mesh={};
+function setupGL(){
+  const sh=(t,s)=>{ const x=gl.createShader(t); gl.shaderSource(x,s); gl.compileShader(x); if(!gl.getShaderParameter(x,gl.COMPILE_STATUS)&&!gl.isContextLost()) console.error(gl.getShaderInfoLog(x)); return x; };
+  prog=gl.createProgram(); gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS)); gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS)); gl.linkProgram(prog); gl.useProgram(prog);
+  U={}; ['vp','at','size','eye','color','kind','alpha','level','fade','bands','tops','cols','shade'].forEach(k=>U[k]=gl.getUniformLocation(prog,k));
+  const side=[[1,0],[1,1]], bot=[[0,0],[1,0]], top=[[1,1],[0,1]];
+  const ball=[]; for(let i=0;i<=40;i++){ const a=-Math.PI/2+Math.PI*i/40; ball.push([Math.cos(a),.5+.5*Math.sin(a)]); }
+  mesh={ cylinder:lathe([bot,side,top]), cup:lathe([bot,side]), cone:lathe([bot,[[1,0],[0,1]]]), funnel:lathe([[[0,0],[1,1]]]), funnelFull:lathe([[[0,0],[1,1]],top]), sphere:lathe([ball],true), floor:quad() };
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.DEPTH_TEST);
+}
+function buffer(v){ const a=gl.createVertexArray(); gl.bindVertexArray(a); gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12); return {a,n:v.length/6}; }
+const quad=()=>buffer([[-1,-1],[-1,1],[1,1],[-1,-1],[1,1],[1,-1]].flatMap(([x,z])=>[x,0,z,0,1,0]));
+// Spin a 2D outline around the y-axis to make a solid
+function lathe(parts,round){ const N=96,v=[];
+  for(const pts of parts) for(let i=0;i<pts.length-1;i++){
+    const [r0,y0]=pts[i],[r1,y1]=pts[i+1], m=Math.hypot(r1-r0,y1-y0);
+    const n0=round?[r0,2*(y0-.5)*1]:[(y1-y0)/m,(r0-r1)/m], n1=round?[r1,2*(y1-.5)]:n0;
+    for(let k=0;k<N;k++){ const a=2*Math.PI*k/N,b=2*Math.PI*(k+1)/N, P=(r,y,t,n)=>v.push(r*Math.sin(t),y,r*Math.cos(t),n[0]*Math.sin(t),n[1],n[0]*Math.cos(t));
+      P(r0,y0,a,n0);P(r0,y0,b,n0);P(r1,y1,b,n1); P(r0,y0,a,n0);P(r1,y1,b,n1);P(r1,y1,a,n1); } }
+  return buffer(v); }
+function draw(m,kind,at,size,o={}){ gl.uniform1i(U.kind,kind); gl.uniform3fv(U.at,at); gl.uniform3fv(U.size,size); gl.uniform3fv(U.color,o.color||[0,0,0]); gl.uniform1f(U.alpha,o.alpha??1); gl.bindVertexArray(m.a); gl.drawArrays(gl.TRIANGLES,0,m.n); }
+function drawLiquid(m,at,size,level,bands){ // bands: [[topHeight,color],...] from the bottom up
+  gl.uniform1f(U.level,level); gl.uniform1i(U.bands,bands.length);
+  const t=new Float32Array(4),c=new Float32Array(12); bands.forEach(([y,k],i)=>{ t[i]=y; c.set(k,i*3); });
+  gl.uniform1fv(U.tops,t); gl.uniform3fv(U.cols,c); gl.disable(gl.CULL_FACE); gl.depthMask(true); draw(m,1,at,size); }
+function drawClear(m,kind,at,size,o){ gl.enable(gl.CULL_FACE); gl.depthMask(false); gl.cullFace(gl.FRONT); draw(m,kind,at,size,o); gl.cullFace(gl.BACK); draw(m,kind,at,size,o); gl.disable(gl.CULL_FACE); gl.depthMask(true); }
+
+/* ---- camera ---- */
+function camera(){ const {yaw,pitch,dist,tx,ty}=view, cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+  const f=[sy*cp,sp,cy*cp], r=[cy,0,-sy], u=[-sy*sp,cp,-cy*sp], e=[tx+f[0]*dist,ty+f[1]*dist,f[2]*dist], dt=a=>-(a[0]*e[0]+a[1]*e[1]+a[2]*e[2]);
+  const n=dist*.05,fa=dist*6, sx=1/(tan*view.w/view.h), s=1/tan, A=(fa+n)/(n-fa), B=2*fa*n/(n-fa), z=dt(f);
+  view.eye=e; view.right=r;
+  view.vp=new Float32Array([sx*r[0],s*u[0],A*f[0],-f[0], sx*r[1],s*u[1],A*f[1],-f[1], sx*r[2],s*u[2],A*f[2],-f[2], sx*dt(r),s*dt(u),A*z+B,-z]); }
+function project(p){ const m=view.vp, w=m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15];
+  return [((m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12])/w*.5+.5)*view.w, (.5-(m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13])/w*.5)*view.h]; }
+// Pull the camera back until every ring in the scene fits
+function fit(rings){ let x0=1e9,x1=-1e9,y1=0; rings.forEach(([x,y,r])=>{ x0=Math.min(x0,x-r); x1=Math.max(x1,x+r); y1=Math.max(y1,y); });
+  const keep={dist:view.dist,tx:view.tx,ty:view.ty}; view.tx=(x0+x1)/2; view.ty=y1/2;
+  let a=2,b=200; for(let i=0;i<22;i++){ view.dist=(a+b)/2; camera(); let ok=true;
+    for(const [x,y,r] of rings) for(let k=0;k<8;k++){ const q=project([x+r*Math.cos(k*.785),y,r*Math.sin(k*.785)]); if(q[0]<34||q[0]>view.w-34||q[1]<34||q[1]>view.h-58) ok=false; }
+    ok?b=view.dist:a=view.dist; }
+  const goal={dist:b,tx:view.tx,ty:view.ty}; Object.assign(view,keep); return goal; }
+
+/* ---- what is in the scene right now ---- */
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const lighter=(c,k)=>c.map(v=>v+(1-v)*k);
+function frame(now){
+  queued=false; let moving=false;
+  const dpr=Math.min(devicePixelRatio||1,2); view.w=stage.clientWidth; view.h=stage.clientHeight;
+  if(canvas.width!==Math.round(view.w*dpr)||canvas.height!==Math.round(view.h*dpr)){ canvas.width=Math.round(view.w*dpr); canvas.height=Math.round(view.h*dpr); }
+
+  let rings=[], shadows=[], scene; const b=S.build,p=S.pour,s=S.scale;
+  if(S.mode==='build'){ const h=b.shape==='sphere'?2*b.r:b.h, R=Math.max(b.r,2.5),H=Math.max(h,5); rings=[[0,0,R],[0,H,R]]; shadows=[[0,0,b.shape==='sphere'?b.r*.6:b.r,0]]; }
+  if(S.mode==='pour'){ const H=pourH(), gap=.5+H*.08; if(p.anim){ const a=p.anim; a.f=calm?1:Math.min((now-a.t0)/1000/POUR_SECONDS,1); if(a.f>=1){ p.done.push(a.cup); p.anim=null; p.refill=now; panelPour(); } moving=true; }
+    scene={H,gap}; rings=[[0,0,p.r],[0,H,p.r],[0,2*H+gap,p.r]]; shadows=[[0,0,p.r,0]]; }
+  if(S.mode==='scale'){ const n=scaled(), g=Math.max(1,(s.r+n.r)*.3), sp=s.shape==='sphere', h0=sp?2*s.r:s.h,h1=sp?2*n.r:n.h, x0=-(g/2+n.r), x1=g/2+s.r;
+    scene={n,x0,x1,h0,h1}; rings=[[x0,0,s.r],[x0,h0,s.r],[x1,0,n.r],[x1,h1,n.r]]; shadows=[[x0,0,sp?s.r*.6:s.r,0],[x1,0,sp?n.r*.6:n.r,0]]; }
+
+  if(!view.hold){ const g=fit(rings), k=view.snap||calm?1:.16; view.snap=false;
+    for(const q of ['dist','tx','ty']){ const d=g[q]-view[q]; if(Math.abs(d)>.004*g.dist){ view[q]+=d*k; if(k<1) moving=true; } else view[q]=g[q]; } }
+  camera();
+
+  if(gl&&!gl.isContextLost()){
+    gl.viewport(0,0,canvas.width,canvas.height); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT); gl.useProgram(prog);
+    gl.uniformMatrix4fv(U.vp,false,view.vp); gl.uniform3fv(U.eye,view.eye);
+    const reach=Math.max(...rings.map(([x,,r])=>Math.abs(x)+r))*1.4+4; gl.uniform1f(U.fade,reach);
+    const sh=new Float32Array(8); shadows.forEach((v,i)=>sh.set([v[0],0,v[2],0],i*4)); gl.uniform4fv(U.shade,sh);
+    gl.depthMask(false); draw(mesh.floor,0,[0,-.01,0],[reach,1,reach]); gl.depthMask(true);
+    if(S.mode==='build') solid(b.shape,0,b.r,b.h);
+    if(S.mode==='scale'){ solid(s.shape,scene.x0,s.r,s.h); solid(s.shape,scene.x1,scene.n.r,scene.n.h); }
+    if(S.mode==='pour') moving = drawPour(scene,now) || moving;
+  }
+  labels(scene);
+  if(moving) wake();
+}
+function solid(shape,x,r,h){ if(shape==='sphere') h=2*r; drawClear(mesh[shape],3,[x,0,0],[r,h,r],{color:COLOR[shape]}); }
+function drawPour({H,gap},now){
+  const p=S.pour,r=p.r,a=p.anim; let y=0; const bands=[];
+  const seq=[...p.done]; if(a) seq.push(a.cup);
+  seq.forEach((k,i)=>{ const part=(k==='sphere'?2/3:1/3)*(a&&i===seq.length-1?a.f:1); y+=part*H; bands.push([y, i%2&&k==='cone'&&p.kind==='cone'?lighter(COLOR.cone,.28):COLOR[k]]); });
+  if(y>.001){ bands[bands.length-1][0]=1e3; drawLiquid(mesh.cylinder,[0,.02,0],[r*.985,H*.995,r*.985],y*.995+.01,bands); }
+  const cup=a?a.cup:nextCup()||'cone', cy=H+gap; let f=a?1-a.f:nextCup()?1:0, busy=false;
+  if(!a&&f&&p.refill&&!calm){ f=Math.min((now-p.refill)/450,1); busy=f<1; }
+  const lev=cup==='sphere'?sphereLevel(f):coneLevel(f);
+  if(f>.0005) drawLiquid(cup==='sphere'?mesh.sphere:mesh.funnelFull,[0,cy+.01,0],[r*.985,H*.985,r*.985],cy+.01+H*.985*lev-(f>=1?-1:0),[[1e3,COLOR[cup]]]);
+  if(a&&a.f<1){ const sr=Math.max(.05,r*.035); drawLiquid(mesh.cylinder,[0,y,0],[sr,cy-y+.06*H,sr],1e4,[[1e3,COLOR[cup]]]); }
+  drawClear(mesh.cup,2,[0,0,0],[r,H,r],{color:COLOR.cylinder,alpha:1});
+  drawClear(cup==='sphere'?mesh.sphere:mesh.funnel,2,[0,cy,0],[r,H,r],{color:COLOR[cup],alpha:1});
+  return busy;
+}
+
+/* ---- rims, labels and drag dots drawn on top in SVG ---- */
+function ring(x,y,r,color,back=true){ // front half solid, far half dashed
+  let f='',k='',pf=false,pk=false; const e=view.eye;
+  for(let i=0;i<=72;i++){ const t=2*Math.PI*i/72, dx=Math.sin(t),dz=Math.cos(t), q=project([x+r*dx,y,r*dz]), front=dx*(e[0]-x)+dz*e[2]>-.02*view.dist, s=q[0].toFixed(1)+' '+q[1].toFixed(1);
+    if(front||!back){ f+=(pf?'L':'M')+s; } if(!front&&back){ k+=(pk?'L':'M')+s; } pf=front||!back; pk=!front&&back; }
+  return `<path d="${f}" fill="none" stroke="${color}" stroke-width="2"/>`+(k?`<path d="${k}" fill="none" stroke="${color}" stroke-width="1.5" stroke-dasharray="3 5" opacity=".6"/>`:''); }
+const line=(a,b,c,dash='')=>{ const p=project(a),q=project(b); return `<path d="M${p}L${q}" stroke="${c}" stroke-width="2.5" stroke-dasharray="${dash}" fill="none"/>`; };
+const text=(x,y,t,c='#0f172a',an='middle',z=17)=>`<text x="${x}" y="${y}" text-anchor="${an}" font-size="${z}" font-weight="700" fill="${c}" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">${t}</text>`;
+const grip=(q,k)=>`<g class="grip" data-grip="${k}"><circle cx="${q[0]}" cy="${q[1]}" r="26" fill="transparent"/><circle cx="${q[0]}" cy="${q[1]}" r="11" fill="#ffae00" stroke="#fff" stroke-width="3"/><circle cx="${q[0]}" cy="${q[1]}" r="12.5" fill="none" stroke="#1e293b" stroke-opacity=".45"/></g>`;
+function labels(scene){
+  let g=''; const rt=view.right;
+  if(S.mode==='build'){ const {shape,r}=S.build, sp=shape==='sphere', h=sp?2*r:S.build.h, c=INK[shape], ry=shape==='cylinder'?h:sp?r:0;
+    if(!sp) g+=ring(0,0,r,c); if(shape==='cylinder') g+=ring(0,h,r,c,false); if(sp) g+=ring(0,r,r,c);
+    const edge=[rt[0]*r,ry,rt[2]*r], q=project(edge), o=project([0,ry,0]);
+    g+=line([0,ry,0],edge,'#0f172a');
+    g+=text((q[0]+o[0])/2, q[1]+(shape==='cylinder'?-10:-9), `r = ${num(r)}`);
+    if(!sp){ const t=project([0,h,0]), m=project([0,h*.45,0]); g+=line([0,0,0],[0,h,0],'#0f172a','6 5')+text(m[0]-10,m[1]+5,`h = ${num(h)}`,'#0f172a','end')+grip(t,'h'); }
+    g+=grip(q,'r'); }
+  if(S.mode==='pour'){ const {H,gap}=scene,p=S.pour,r=p.r,cup=p.anim?p.anim.cup:nextCup()||'cone',c=INK[cup],cy=H+gap;
+    g+=ring(0,0,r,INK.cylinder)+ring(0,H,r,INK.cylinder,false)+(cup==='cone'?ring(0,cy+H,r,c,false):ring(0,cy+r,r,c));
+    if(p.marks) [1,2].forEach(i=>{ g+=ring(0,H*i/3,r,'#0f172a'); const q=project([-rt[0]*r,H*i/3,-rt[2]*r]); g+=text(q[0]-10,q[1]+6,['\u2153','\u2154'][i-1],'#0f172a','end',20); });
+    const side=(y,t,c)=>{ const q=project([rt[0]*r,y,rt[2]*r]); return text(q[0]+14,q[1],t,c,'start',16); };
+    const dims=`r = ${num(r)}`; g+=side(cy+H*.62,cup==='cone'?'Cone':'Sphere',c)+side(H*.55,'Cylinder',INK.cylinder);
+    const q1=project([rt[0]*r,cy+H*.62,rt[2]*r]),q2=project([rt[0]*r,H*.55,rt[2]*r]);
+    g+=text(q1[0]+14,q1[1]+20,dims+(cup==='cone'?`, h = ${num(H)}`:''),'#334155','start',14)+text(q2[0]+14,q2[1]+20,`${dims}, h = ${num(H)}`,'#334155','start',14); }
+  if(S.mode==='scale'){ const s=S.scale,{n,x0,x1,h0,h1}=scene,c=INK[s.shape];
+    [[x0,s.r,h0,'Start'],[x1,n.r,h1,'New']].forEach(([x,r,h,name])=>{
+      if(s.shape==='sphere') g+=ring(x,r,r,c); else { g+=ring(x,0,r,c); if(s.shape==='cylinder') g+=ring(x,h,r,c,false); }
+      const q=project([x,h,0]), up=s.shape==='cylinder'?Math.abs(project([x-view.eye[0]/view.dist*r,h,-view.eye[2]/view.dist*r])[1]-q[1]):0;
+      g+=text(q[0],q[1]-up-30,name)+text(q[0],q[1]-up-11,s.shape==='sphere'?`r = ${num(r)}`:`r = ${trim(r,2)}, h = ${trim(h,2)}`,'#334155','middle',15); }); }
+  over.innerHTML=g;
+  canvas.setAttribute('aria-label', S.mode==='build'?`3D ${S.build.shape}, radius ${num(S.build.r)}${S.build.shape==='sphere'?'':', height '+num(S.build.h)}`:S.mode==='pour'?'3D cup above an open cylinder with the same radius and height':`3D ${S.scale.shape} at its starting size next to its new size`);
+}
+
+/* ============================================================
+   6. TOUCH AND MOUSE
+   ============================================================ */
+let drag=null;
+stage.addEventListener('pointerdown',e=>{ if(drag) return; const g=e.target.closest&&e.target.closest('[data-grip]'); stage.setPointerCapture(e.pointerId);
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:view.yaw,pitch:view.pitch,grip:g&&g.dataset.grip,r:S.build.r,h:S.build.h};
+  if(drag.grip){ view.hold=true; const a=project([0,0,0]); drag.ux=project(view.right)[0]-a[0]; drag.uy=a[1]-project([0,1,0])[1]; } });
+stage.addEventListener('pointermove',e=>{ if(!drag||e.pointerId!==drag.id) return; const dx=e.clientX-drag.x,dy=e.clientY-drag.y, half=(v,a,b)=>Math.min(b,Math.max(a,Math.round(v*2)/2));
+  if(drag.grip==='r') S.build.r=half(drag.r+dx/drag.ux,1,6); else if(drag.grip==='h') S.build.h=half(drag.h-dy/drag.uy,1,12);
+  else { const lim=S.mode==='scale'?.6:1e9; view.yaw=Math.max(-lim,Math.min(lim,drag.yaw-dx*.008)); view.pitch=Math.max(.06,Math.min(1.25,drag.pitch+dy*.006)); }
+  drag.grip?refresh():wake(); });
+const drop=e=>{ if(drag&&e.pointerId===drag.id){ drag=null; view.hold=false; wake(); } };
+stage.addEventListener('pointerup',drop); stage.addEventListener('pointercancel',drop);
+new ResizeObserver(()=>{ view.snap=true; wake(); }).observe(stage);
+
+/* ============================================================
+   7. START
+   ============================================================ */
+if(gl){ setupGL(); canvas.addEventListener('webglcontextlost',e=>e.preventDefault()); canvas.addEventListener('webglcontextrestored',()=>{ setupGL(); wake(); }); }
+else stage.insertAdjacentHTML('beforeend','<p style="position:absolute;inset:auto 0 40%;text-align:center;font-weight:600">This browser has 3D turned off. The outlines, controls and math still work.</p>');
+refresh();
+</script>
+</body>
+</html>
